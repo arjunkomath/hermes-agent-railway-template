@@ -1,31 +1,28 @@
-# `v1.0.0-desktop` is digest-pinned to the Hermes Agent v1.0.0 stable build ("The Olympus
-# Release", published 2026-12-08) with the `HERMES_BOT_DESKTOP=1` image variant. v1.0.0 rolls
-# up everything since v0.23.0: ~22,110 commits / ~5,345 merged PRs / ~3,340 closed issues,
-# including the v0.23.1-v0.23.6 patch tags (so also the v0.23.6 gateway routing-index fix:
-# batched json_each upserts in persistence/sqlite/gateway/_routes.py, #156978/#159886).
+# `v1.0.4-desktop` is digest-pinned to the Hermes Agent v1.0.4 stable build (published
+# 2026-12-14) with the `HERMES_BOT_DESKTOP=1` image variant. v1.0.4 rolls up the ~829 PRs
+# merged since v1.0.0 across the v1.0.1-v1.0.4 patch tags (~146 in v1.0.3->v1.0.4 alone);
+# curated notes for the window ship with v1.1.0.
 # Changes that MATTER to this deployment:
-#   - gateway: a channel can be enabled without restarting the gateway, and a restart waits
-#     for in-flight work instead of killing it (#160180, #165535, #155532).
-#   - Slack: forwards and pasted message links now reach the agent (#150477); the thread
-#     status path is UNCHANGED, so saga-patches/slack-legacy-status.sh is still required.
-#   - webhook: the body-only `X-Webhook-Signature` header is now REJECTED with 401; generic
-#     senders must use X-Webhook-Signature-V2 + X-Webhook-Timestamp. GitHub
-#     (X-Hub-Signature-256) and Linear headers are untouched - our PR-review route uses GitHub.
-#   - approvals: an unattended turn (cron, webhook, Kanban wake, api_server) may not merge,
-#     release, `gh api` write or push to main/master unless the matching key is in
-#     `command_allowlist` (#163453/#163433). Feature-branch pushes stay allowed.
-#   - subagents have NO step cap by default; `delegation.max_iterations` restores one.
-#   - `prompt_caching.cache_ttl: auto` is on by default (keeps a cache warm only while cheaper
-#     than re-sending, compacts idle chats before the cache expires).
-#   - `_config_version` 56 -> 57 (the 56->57 step only unsets a stale `delegation.max_iterations:
-#     250`, which we never set). docker/stage2-hook.sh runs the migration on boot.
-# Same Hermes code as `v1.0.0`, plus the Bot Desktop display stack that variant installs:
+#   - Slack: @-reference hardening (shared files, user-group handles, forwarded text kept
+#     literal) and a forwarding fix; the thread status path is UNCHANGED, so
+#     saga-patches/slack-legacy-status.sh is still required (adapter anchor present).
+#   - Telegram: a broken httpx write pool is retired instead of failing every retry (#156504).
+#   - MCP: keepalive ping falls back to list_tools; OAuth client secrets are never sent to a
+#     different authorization server; InputRequiredResult is answered on tools/call.
+#   - gateway/session store: hot SessionStore reads/writes moved off the global lock, routing
+#     saves fenced -- fewer state.db write-lock stalls; multiplex topology unchanged, named
+#     slots stay down (saga-patches/code-review-gateway.sh multiplex branch still required).
+#   - plugins: auto-update is now ON by default (opt-out via plugins.auto_update).
+#   - cron/webhook: delivery masks ambient session identity; cron script safety scan reworked.
+#   - `_config_version` 57 -> 59 (58: voice.voice_chat_mode=chained kept on existing homes;
+#     59: drops voice.gpt_live.model=gpt-live-1). docker/stage2-hook.sh runs it on boot.
+# Same Hermes code as `v1.0.4`, plus the Bot Desktop display stack that variant installs:
 # tigervnc-standalone-server, the Xfce components (panel/wm/desktop/settings/terminal),
 # dbus-x11, x11-utils/xkb, xauth and chromium (~233 MB). DEVS-1068 needs it because the
 # plain image ships no Xvnc, so `tools/bot_desktop/runtime.status()` reports the stack
 # missing and nothing can start. We pin the explicit version tag so a `stable` re-point
 # cannot move this service silently. amd64 manifest digest, verified via Docker Hub.
-FROM nousresearch/hermes-agent:v1.0.0-desktop@sha256:70a3ffb7fa2604eaa332283b974e4dc5caace3a55a25556cd5f50d6bd897299b
+FROM nousresearch/hermes-agent:v1.0.4-desktop@sha256:a40ad60c05492438665c5198c2b83e4111410a599c5f862f20f578fa61b28736
 
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/hermes-railway-entrypoint
 
