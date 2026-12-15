@@ -9,7 +9,10 @@ healthcheckPath = "/api/status"
 # 3.5-5.3 min against a 73 GB /data volume. Railway's default health-check window is
 # 5m0s, so a slow boot used to fail the deploy outright — on 2026-10-16 the nightly
 # redeploy was marked FAILED after 11 attempts and left the service with no healthy
-# replica for 5h35m. Keep this well above the worst observed boot.
-healthcheckTimeout = 900
+# replica for 5h35m. A cold image upgrade (config migration 57 -> 59 + rebuilt Python
+# dependency env) can push boot to ~9 min before gateway init even finishes; on
+# 2026-12-15 a 900s window expired before /api/status came up. Keep this well above
+# the worst observed boot.
+healthcheckTimeout = 1800
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10
