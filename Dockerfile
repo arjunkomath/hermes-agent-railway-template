@@ -1,28 +1,36 @@
-# `v1.0.4-desktop` is digest-pinned to the Hermes Agent v1.0.4 stable build (published
-# 2026-12-14) with the `HERMES_BOT_DESKTOP=1` image variant. v1.0.4 rolls up the ~829 PRs
-# merged since v1.0.0 across the v1.0.1-v1.0.4 patch tags (~146 in v1.0.3->v1.0.4 alone);
-# curated notes for the window ship with v1.1.0.
+# `v1.0.8-desktop` is digest-pinned to the Hermes Agent v1.0.8 stable build (published
+# 2026-12-19) with the `HERMES_BOT_DESKTOP=1` image variant. v1.0.8 rolls up 416 PRs merged
+# since v1.0.7 on top of the v1.0.5-v1.0.7 patch tags; curated notes for the window ship
+# with v1.1.0 (the window is mostly Desktop/CLI/Cloud work).
 # Changes that MATTER to this deployment:
-#   - Slack: @-reference hardening (shared files, user-group handles, forwarded text kept
-#     literal) and a forwarding fix; the thread status path is UNCHANGED, so
-#     saga-patches/slack-legacy-status.sh is still required (adapter anchor present).
-#   - Telegram: a broken httpx write pool is retired instead of failing every retry (#156504).
-#   - MCP: keepalive ping falls back to list_tools; OAuth client secrets are never sent to a
-#     different authorization server; InputRequiredResult is answered on tools/call.
-#   - gateway/session store: hot SessionStore reads/writes moved off the global lock, routing
-#     saves fenced -- fewer state.db write-lock stalls; multiplex topology unchanged, named
-#     slots stay down (saga-patches/code-review-gateway.sh multiplex branch still required).
-#   - plugins: auto-update is now ON by default (opt-out via plugins.auto_update).
-#   - cron/webhook: delivery masks ambient session identity; cron script safety scan reworked.
-#   - `_config_version` 57 -> 59 (58: voice.voice_chat_mode=chained kept on existing homes;
-#     59: drops voice.gpt_live.model=gpt-live-1). docker/stage2-hook.sh runs it on boot.
-# Same Hermes code as `v1.0.4`, plus the Bot Desktop display stack that variant installs:
+#   - Slack: slack-sdk 3.44 -> 3.51.0 and slack-bolt 1.31.1; a message's sender is taken only
+#     from the message itself, plugin action callbacks honour the clicker allowlist, the
+#     assistant thread uses the cached thread (#172050); the thread status path is UNCHANGED,
+#     so saga-patches/slack-legacy-status.sh is still required (adapter anchor present).
+#   - Telegram: overflow-chunk recovery when a private topic and reply anchor disappear; reply
+#     annotations and observed media hints rendered in the receiving profile; built-in menu
+#     aliases reserved; a scheduled Telegram DM send names its user on a cold cache.
+#   - MCP: /reload mcp reworked (confirm-word consent, honest partial reloads, one save rule);
+#     reload reconciles borrowed resource and prompt tools; refreshed OAuth token files 0600.
+#   - gateway/cron/webhook: satellite results deliver through the shared Relay with the
+#     job-owning profile stamped; queued media uploads budgeted per attachment; the built-in
+#     cron ticker starts once the host has a second profile (we serve four); webhooks can
+#     queue distinct events for one cron run; replayed deliveries stay duplicates across a
+#     gateway restart. Multiplex topology unchanged (gateway.multiplex_profiles: true, named
+#     slots stay down — saga-patches/code-review-gateway.sh multiplex branch still required).
+#   - skills/delegation: per-turn skills index digest memoised, digest reuse bounded and
+#     locked; bundled skill updates preserve local references (our vendored packs); a session
+#     stop cancels a running child's late automatic retry; waiting batch outcomes survive a
+#     restart.
+#   - `_config_version` 59 -> 60 (rewrites stale `lsp.*` defaults only; our config has no lsp
+#     section). docker/stage2-hook.sh runs it on boot.
+# Same Hermes code as `v1.0.8`, plus the Bot Desktop display stack that variant installs:
 # tigervnc-standalone-server, the Xfce components (panel/wm/desktop/settings/terminal),
 # dbus-x11, x11-utils/xkb, xauth and chromium (~233 MB). DEVS-1068 needs it because the
 # plain image ships no Xvnc, so `tools/bot_desktop/runtime.status()` reports the stack
 # missing and nothing can start. We pin the explicit version tag so a `stable` re-point
 # cannot move this service silently. amd64 manifest digest, verified via Docker Hub.
-FROM nousresearch/hermes-agent:v1.0.4-desktop@sha256:a40ad60c05492438665c5198c2b83e4111410a599c5f862f20f578fa61b28736
+FROM nousresearch/hermes-agent:v1.0.8-desktop@sha256:f66629b56f92c0342d3d4b82b7ea61e6b8e87d84ad1bba9a969687199f8ca270
 
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/hermes-railway-entrypoint
 
