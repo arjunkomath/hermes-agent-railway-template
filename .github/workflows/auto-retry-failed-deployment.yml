@@ -1,0 +1,45 @@
+name: Auto-retry failed Railway deployment (once)
+
+on:
+  schedule:
+    # GitHub Actions cron is UTC; scheduled runs may be delayed a few minutes.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Evaluate only; do not trigger a redeploy"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: railway-auto-retry-production
+  cancel-in-progress: false
+
+jobs:
+  auto-retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out workflow script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Retry failed deployment once
+        env:
+          # Preferred: a Railway project token scoped to this environment.
+          RAILWAY_PROJECT_TOKEN: ${{ secrets.RAILWAY_PROJECT_TOKEN }}
+          # Fallback: an account/workspace token, if that is what is configured.
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          # Optional overrides; script defaults to the Saga Hermes Agent production IDs.
+          RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+          RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
+          RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
+          DEDUPE_WINDOW_HOURS: "4"
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: python3 .github/scripts/railway-auto-retry.py
