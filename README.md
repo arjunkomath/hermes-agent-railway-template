@@ -57,4 +57,13 @@ Provider credentials, messaging channels, models, skills, profiles, and gateway 
 
 Update the pinned release and digest in `Dockerfile` deliberately after reviewing the upstream [release notes](https://github.com/NousResearch/hermes-agent/releases) and validating the new image. Do not use `latest`. Because the template remains GitHub-backed, merging an upgrade to the default branch notifies existing template consumers.
 
+### Upgrading to v1.1.1 from an older release
+
+Back up the `/data` volume first. Hermes migrates the config on first boot and saves the previous `config.yaml` and `.env` in `/data/.hermes/backups/config`. Some behavior changes after the upgrade:
+
+- **Conversations no longer reset automatically.** `session_reset.mode` is ignored, so chats reset only on `/new` or `/reset`, and long-running chats can cost more. To keep idle and daily resets, run `hermes plugins install hermes-session-reset-policy`.
+- **Subagents have no step limit by default.** The migration removes old default caps. Set `delegation.max_iterations` to restore one.
+- **Suggested prompts are on by default** and make extra model requests. Set `display.prompt_suggestions: false` to stop them.
+- **Generic webhooks need new signature headers.** Send `X-Webhook-Signature-V2` and `X-Webhook-Timestamp`; the old `X-Webhook-Signature` header gets a 401.
+
 See the official [Hermes Docker documentation](https://hermes-agent.nousresearch.com/docs/user-guide/docker) for image behavior and configuration details.
